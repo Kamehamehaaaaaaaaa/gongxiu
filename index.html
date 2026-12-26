@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14282e">
+<title>共修三合一</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c5 6 6 9 6 12a6 6 0 0 1-12 0c0-3 1-6 6-12z' fill='%23f2b04e'/%3E%3Cpath d='M4 21h24c-1 6-6 8-12 8S5 27 4 21z' fill='%23a9653a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root {
+    --night: #14282e;      /* 夜色墨青 */
+    --hall: #0e1e23;       /* 殿內暗處 */
+    --paper: #efe6d2;      /* 經紙 */
+    --mist: #a9bcbb;       /* 次要文字 */
+    --flame: #f2b04e;      /* 燈火 */
+    --copper: #a9653a;     /* 銅盞 */
+    --kai: "LXGW WenKai TC", "BiauKai", "DFKai-SB", "Kaiti TC", "STKaiti", serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html { background: var(--night); color: var(--paper); font: 400 20px/1.7 var(--kai); -webkit-text-size-adjust: 100%; }
+  body {
+    min-height: 100vh; min-height: 100dvh;
+    display: grid; grid-template-rows: 1fr auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  /* 開始前與結束後：右側直排名稱，左側時間 */
+  .gate {
+    display: grid; grid-template-columns: 1fr auto; gap: clamp(24px, 7vw, 110px);
+    align-items: center; width: min(1040px, 100%); margin: 0 auto;
+    padding: clamp(28px, 6vh, 72px) clamp(22px, 5vw, 56px);
+  }
+  .name {
+    grid-column: 2; grid-row: 1; writing-mode: vertical-rl; text-orientation: mixed;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: .5em;
+    max-height: 72vh; padding-right: clamp(14px, 2vw, 26px); border-right: 2px solid var(--copper);
+  }
+  h1 { font-size: clamp(2.3rem, 9.5vw, 4.9rem); font-weight: 700; line-height: 1.15; letter-spacing: .1em; }
+  .name p { font-size: 1rem; line-height: 1.4; color: var(--mist); letter-spacing: .1em; }
+  .info { grid-column: 1; grid-row: 1; min-width: 0; }
+  .when { font-size: clamp(1.15rem, 3.4vw, 1.5rem); line-height: 1.5; text-wrap: balance; }
+  .count { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .35em; margin: .5rem 0 1.5rem; font-size: 1.15rem; color: var(--mist); }
+  .count span { white-space: nowrap; }
+  .count b { font-size: clamp(2rem, 8.4vw, 5rem); line-height: 1.15; font-weight: 400; color: var(--paper); font-variant-numeric: tabular-nums; }
+  .note { max-width: 25em; color: var(--mist); }
+  .note.strong { color: var(--paper); }
+
+  button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+  .enter {
+    display: block; white-space: nowrap; margin-bottom: 1.1rem; padding: .55em 1.5em; font-size: 1.4rem; font-weight: 700;
+    background: var(--flame); color: #2a1706; border-radius: 6px;
+  }
+  .enter:hover { background: #ffc56c; }
+  :focus-visible { outline: 3px solid var(--paper); outline-offset: 4px; }
+
+  /* 播放中 */
+  .live { display: flex; flex-direction: column; justify-content: center; width: 100%; background: var(--hall); }
+  .stage { position: relative; width: 100%; max-width: calc(66vh * 16 / 9); margin: 0 auto; aspect-ratio: 16 / 9; background: #000; }
+  .stage:fullscreen { max-width: none; aspect-ratio: auto; }
+  video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .veil {
+    position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .8rem;
+    padding: 1rem; text-align: center; background: rgba(14, 30, 35, .72);
+  }
+  .veil.low { inset: auto 0 0 0; padding: .8rem; }
+  .veil .enter { margin: 0; }
+  .bar { display: flex; align-items: center; gap: .4rem 1.2rem; flex-wrap: wrap; width: 100%; max-width: calc(66vh * 16 / 9); margin: 0 auto; padding: .45rem clamp(12px, 2vw, 20px); }
+  .bar span { flex: 1; color: var(--mist); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bar button { min-height: 44px; padding: 0 .5rem; text-decoration: underline; text-decoration-color: var(--copper); text-decoration-thickness: 2px; text-underline-offset: 6px; }
+  .bar input { width: 130px; height: 44px; accent-color: var(--flame); }
+
+  /* 燈台：每一位在場的人是一盞燈 */
+  .lamps { background: var(--hall); padding: 1rem clamp(16px, 4vw, 48px) 1.3rem; }
+  .lamps p { text-align: center; font-size: 1.15rem; min-height: 1.7em; }
+  .shelf { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px clamp(8px, 1.4vw, 18px); max-width: 1040px; margin: .5rem auto 0; padding: 0; list-style: none; }
+  .lamp { width: 42px; height: 56px; }
+  .shelf.many .lamp { width: 27px; height: 36px; }
+  .lamp svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .bowl { fill: #38484a; transition: fill .9s; }
+  .fire { transform-origin: 15px 25px; transform: scale(0); opacity: 0; transition: transform .9s cubic-bezier(.2, .9, .3, 1.2), opacity .5s; }
+  .halo { opacity: 0; transition: opacity 1.2s; }
+  .lit .bowl { fill: var(--copper); }
+  .lit .fire { transform: scale(1); opacity: 1; }
+  .lit .halo { opacity: 1; }
+  .lit .fire path { transform-origin: 15px 25px; animation: sway 3.4s ease-in-out infinite; animation-delay: var(--d); }
+  @keyframes sway { 0%, 100% { transform: none; } 35% { transform: scale(.94, 1.07) rotate(-2deg); } 70% { transform: scale(1.04, .95) rotate(2deg); } }
+
+  .testing { position: fixed; top: 0; left: 0; z-index: 9; padding: .1rem .7rem; font-size: .8rem; background: var(--paper); color: var(--hall); }
+
+  @media (max-width: 640px) {
+    .shelf { gap: 8px 6px; }
+    .lamp, .shelf.many .lamp { width: 21px; height: 28px; }
+    .bar input { display: none; }
+    .count { font-size: 1rem; }
+    .enter { padding-inline: 1.1em; }
+  }
+  @media (max-height: 480px) and (orientation: landscape) {
+    .stage, .bar { max-width: calc(68vh * 16 / 9); }
+    .bar input { display: none; }
+    .gate { padding-block: 16px; }
+    h1 { font-size: 2.2rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="gate" id="gate" style="min-height:100%">
+    <div class="name"><h1 id="title"></h1><p id="subtitle"></p></div>
+    <div class="info">
+      <p class="when" id="when"></p>
+      <div class="count" id="count" role="timer"></div>
+      <button class="enter" id="enter" type="button" hidden>進入共修</button>
+      <p class="note" id="note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="live" id="live" style="min-height:100%" hidden>
+    <div class="stage" id="stage">
+      <video id="video" playsinline webkit-playsinline preload="metadata" disablepictureinpicture></video>
+      <div class="veil" id="veil" hidden><p id="veilText"></p><button class="enter" id="veilBtn" type="button"></button></div>
+    </div>
+    <div class="bar">
+      <span id="progress"></span>
+      <button id="mute" type="button">關閉聲音</button>
+      <input id="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="音量">
+      <button id="full" type="button">全螢幕</button>
+    </div>
+  </section>
+</main>
+
+<footer class="lamps" id="lamps">
+  <p id="people" aria-live="off"></p>
+  <ul class="shelf" id="shelf" aria-hidden="true"></ul>
+</footer>
+<div class="testing" id="testing" hidden>測試模式</div>
+
+<template id="lampTpl"><li class="lamp"><svg viewBox="0 0 30 40"><circle class="halo" cx="15" cy="17" r="21" fill="url(#glow)"/><g class="fire"><path d="M15 3c5.5 7 6.6 10.500 6.600 14.200a6.600 7.300 0 0 1-13.200 0C8.400 13.500 9.500 10 15 3z" fill="#f2b04e"/><path d="M15 12c2.600 3.500 3.200 5.200 3.200 7.200a3.200 4 0 0 1-6.400 0c0-2 .6-3.700 3.200-7.200z" fill="#fff3d6"/></g><path class="bowl" d="M3 27h24c-.8 5-4 7.600-8 8.200l1.500 2.800h-11L11 35.200C7 34.600 3.800 32 3 27z"/></svg></li></template>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="glow"><stop offset="0" stop-color="#f2b04e" stop-opacity=".34"/><stop offset="1" stop-color="#f2b04e" stop-opacity="0"/></radialGradient></defs></svg>
+
+<script src="config.js"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var C = window.CONFIG, video = $("video");
+  var MIN = 60000, DAY = 86400000, TW = 8 * 3600000;   // 台灣時間 UTC+8，沒有日光節約
+  var CLOSING = 10 * MIN;                               // 結語顯示多久
+  var MAX_DRIFT = 3;                                    // 和大家相差超過幾秒就追上
+  var WEEK = "日一二三四五六";
+
+  function fail(msg) {
+    $("when").textContent = msg; $("count").hidden = $("enter").hidden = true;
+    $("note").textContent = "如果你是主辦人，請檢查 config.js。";
+  }
+  if (!C) { fail("設定檔讀取失敗"); return; }
+
+  document.title = $("title").textContent = C.title || "線上共修";
+  $("subtitle").textContent = C.subtitle || "";
+
+  /* ---------- 時間：以伺服器時間校正，手機時鐘不準也沒關係 ---------- */
+  var offset = 0, dbClock = false;
+  function now() { return Date.now() + offset; }
+  function clockFromSite() {
+    var t0 = Date.now();
+    fetch(location.pathname + "?clock=" + t0, { method: "HEAD", cache: "no-store" }).then(function (r) {
+      var d = Date.parse(r.headers.get("date")), t1 = Date.now();
+      if (dbClock || !d || +r.headers.get("age") > 0) return;   // 快取的回應時間不可信
+      var o = d + 500 - (t0 + t1) / 2;
+      if (Math.abs(o) > 2000) offset = o;
+    }).catch(function () {});
+  }
+
+  /* ---------- 時間表 ---------- */
+  var realLength = {};                                  // 影片檔名 -> 實際毫秒數
+  function lengthOf(s) { return realLength[s.video] || s.guess; }
+
+  function parse(list) {
+    return (list || []).map(function (e) {
+      var t = /^(\d{1,2}):(\d{2})$/.exec(String(e.time || "").trim());
+      var r = { video: e.video || C.video, guess: (e.minutes || C.minutes || 30) * MIN };
+      if (!t || +t[1] > 23 || +t[2] > 59) throw new Error("時間格式不對：" + e.time);
+      r.tod = (+t[1] * 60 + +t[2]) * MIN;
+      if (e.date) {
+        r.once = Date.parse(e.date + "T00:00:00Z");
+        if (isNaN(r.once)) throw new Error("日期格式不對：" + e.date);
+      } else if (e.day === "每天") r.dow = -1;
+      else {
+        r.dow = WEEK.indexOf(String(e.day || "?").replace(/^(星期|週|周|禮拜)/, ""));
+        if (r.dow < 0) throw new Error("星期格式不對：" + e.day);
+      }
+      return r;
+    });
+  }
+  var rules;
+  try { rules = parse(C.schedule); } catch (e) { fail(e.message); return; }
+
+  var test = new URLSearchParams(location.search).get("test"), testStart = null;
+  if (test !== null) {
+    $("testing").hidden = false;
+    if (/^\d{1,2}:\d{2}$/.test(test)) {
+      try { rules = parse([{ day: "每天", time: test }]); } catch (e) { fail(e.message); return; }
+    } else testStart = Date.now() + 20000;
+  }
+
+  function around(n) {                                  // 前一天到下週的所有場次
+    if (testStart) return [{ start: testStart + offset, video: C.video, guess: (C.minutes || 30) * MIN }];
+    var today = Math.floor((n + TW) / DAY) * DAY, out = [];
+    rules.forEach(function (r) {
+      var add = function (d) { out.push({ start: d + r.tod - TW, video: r.video, guess: r.guess }); };
+      if (r.once !== undefined) return add(r.once);
+      for (var i = -1; i <= 7; i++) {
+        var d = today + i * DAY;
+        if (r.dow === -1 || new Date(d).getUTCDay() === r.dow) add(d);
+      }
+    });
+    return out.sort(function (a, b) { return a.start - b.start; });
+  }
+  function look(n) {
+    var all = around(n), res = { live: null, closed: null, next: null };
+    all.forEach(function (s) {
+      var end = s.start + lengthOf(s);
+      if (n >= s.start && n < end) res.live = s;
+      else if (n >= end && n < end + CLOSING) res.closed = s;
+      else if (n < s.start && !res.next) res.next = s;
+    });
+    return res;
+  }
+
+  /* ---------- 文字 ---------- */
+  function clockWords(ts) {
+    var d = new Date(ts + TW), h = d.getUTCHours(), m = d.getUTCMinutes();
+    var part = h < 5 ? "凌晨" : h < 11 ? "早上" : h < 13 ? "中午" : h < 18 ? "下午" : "晚上";
+    var h12 = h === 0 ? 0 : h > 12 ? h - 12 : h;
+    return part + " " + h12 + ":" + (m < 10 ? "0" : "") + m;
+  }
+  function whenWords(ts, n) {
+    var d = new Date(ts + TW), gap = Math.floor((ts + TW) / DAY) - Math.floor((n + TW) / DAY);
+    var day = gap === 0 ? "今天" : gap === 1 ? "明天" : (d.getUTCMonth() + 1) + " 月 " + d.getUTCDate() + " 日（週" + WEEK[d.getUTCDay()] + "）";
+    var abroad = new Date().getTimezoneOffset() !== -480;
+    return day + clockWords(ts) + (abroad ? " 台灣時間" : " ");
+  }
+  function two(x) { return (x < 10 ? "0" : "") + x; }
+  function countdown(ms) {
+    var s = Math.max(0, Math.ceil(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60;
+    var p = d ? [[d, "天"], [h, "時"], [m, "分"]] : h ? [[h, "時"], [two(m), "分"]] : [[m, "分"], [two(s % 60), "秒"]];
+    return p.map(function (x) { return "<span><b>" + x[0] + "</b> " + x[1] + "</span>"; }).join("");
+  }
+  function mmss(sec) { sec = Math.max(0, Math.floor(sec)); return Math.floor(sec / 60) + ":" + two(sec % 60); }
+  function put(el, text) { if (el.textContent !== text) el.textContent = text; }
+
+  /* ---------- 影片 ---------- */
+  var entered = false, src = "", pending = false, lastSeek = 0, broken = 0, playing = null;
+
+  function useVideo(name) {
+    if (src === name) return;
+    src = name; broken = 0;
+    video.src = encodeURI(name); video.load();
+  }
+  video.addEventListener("loadedmetadata", function () {
+    if (isFinite(video.duration)) realLength[src] = video.duration * 1000;
+  });
+  video.addEventListener("error", function () { broken = Date.now(); });
+  video.addEventListener("playing", function () { broken = 0; });
+  video.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  function veil(text, label, action, low) {
+    $("veil").hidden = !text; if (!text) return;
+    $("veil").classList.toggle("low", !!low);
+    put($("veilText"), text);
+    $("veilBtn").hidden = !label; put($("veilBtn"), label || ""); $("veilBtn").onclick = action || null;
+  }
+
+  function follow(s, n) {                               // 每秒檢查一次：該播就播，落後就追上
+    if (broken) {
+      veil("影片讀取不到，正在重試。一直沒有出現時，請通知主辦人。");
+      if (Date.now() - broken > 8000) { broken = 0; video.load(); }
+      return;
+    }
+    if (video.readyState < 1) { veil("影片準備中"); return; }
+    var want = (n - s.start) / 1000, drift = Math.abs(video.currentTime - want);
+    if (playing !== s.start || (drift > MAX_DRIFT && Date.now() - lastSeek > 10000)) {
+      playing = s.start; lastSeek = Date.now();
+      if (drift > 0.5) video.currentTime = want;
+    }
+    if (video.paused && !pending) {
+      pending = true;
+      video.play().then(function () { pending = false; }, function (e) {
+        pending = false;
+        if (!e || e.name !== "NotAllowedError") return;
+        video.muted = true;                             // 瀏覽器不給聲音時，先靜音播放
+        video.play().catch(function () {});
+      });
+    }
+    if (video.muted && !userMuted) veil("瀏覽器暫時關閉了聲音", "開啟聲音", function () { video.muted = false; video.play(); syncMute(); }, true);
+    else veil("");
+  }
+
+  var userMuted = false;
+  function syncMute() { put($("mute"), video.muted ? "開啟聲音" : "關閉聲音"); }
+  $("mute").onclick = function () { video.muted = !video.muted; userMuted = video.muted; syncMute(); };
+  video.addEventListener("volumechange", syncMute);
+  $("volume").oninput = function () { video.volume = +this.value; if (video.volume > 0) { video.muted = false; userMuted = false; } };
+  video.volume = 0.5; if (video.volume !== 0.5) $("volume").hidden = true;   // iPhone 只能用側邊音量鍵
+  video.volume = 1;
+
+  $("full").onclick = function () {
+    var st = $("stage");
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (st.requestFullscreen) st.requestFullscreen();
+    else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
+  };
+  if (!$("stage").requestFullscreen && !video.webkitEnterFullscreen) $("full").hidden = true;
+
+  if ("mediaSession" in navigator) ["pause", "seekbackward", "seekforward", "seekto", "stop"].forEach(function (a) {
+    try { navigator.mediaSession.setActionHandler(a, function () {}); } catch (e) {}   // 避免誤觸耳機或鍵盤暫停
+  });
+
+  /* ---------- 進入共修 ---------- */
+  var lock = null;
+  function keepAwake() {
+    if (!entered || lock || !navigator.wakeLock || document.hidden) return;
+    navigator.wakeLock.request("screen").then(function (l) { lock = l; l.addEventListener("release", function () { lock = null; }); }).catch(function () {});
+  }
+  $("enter").onclick = function () {
+    entered = true;
+    // 在點擊當下先呼叫一次播放，瀏覽器才會允許稍後自動有聲播放
+    var p = video.play();
+    if (!look(now()).live) video.pause();
+    if (p) p.catch(function () {});
+    if (presence) presence.join();
+    keepAwake(); drawLamps(); tick();
+  };
+  document.addEventListener("visibilitychange", function () { keepAwake(); if (!document.hidden) tick(); });
+
+  /* ---------- 燈與人數 ---------- */
+  var people = null, presence = null, online = false, SLOTS = 12, MAX = 120;
+  function drawLamps() {
+    var known = online && people !== null;
+    var lit = known ? Math.max(people, entered ? 1 : 0) : entered ? 1 : 0;
+    var need = known ? Math.min(MAX, Math.max(SLOTS, lit)) : 1, shelf = $("shelf");
+    while (shelf.children.length < need) {
+      var li = $("lampTpl").content.firstElementChild.cloneNode(true);
+      li.style.setProperty("--d", (-Math.random() * 3.4).toFixed(2) + "s");
+      shelf.appendChild(li);
+    }
+    while (shelf.children.length > need) shelf.lastElementChild.remove();
+    shelf.getBoundingClientRect();
+    shelf.classList.toggle("many", need > 40);
+    Array.prototype.forEach.call(shelf.children, function (li, i) { li.classList.toggle("lit", i < lit); });
+    put($("people"), known ? (lit ? "目前 " + lit + " 人同在共修" : "還沒有人入座，歡迎點亮第一盞燈") : entered ? "你的燈已點亮" : "");
+  }
+
+  /* ---------- 畫面 ---------- */
+  function tick() {
+    var n = now(), s = look(n), show = s.live || s.closed || s.next;
+    if (show) useVideo(show.video);
+    var watching = !!(s.live && entered);
+    $("live").hidden = !watching; $("gate").hidden = watching;
+
+    if (watching) {
+      follow(s.live, n);
+      put($("progress"), mmss((n - s.live.start) / 1000) + " / " + mmss(lengthOf(s.live) / 1000));
+      return;
+    }
+    playing = null;
+    if (!video.paused) video.pause();
+    if (document.fullscreenElement) document.exitFullscreen();
+
+    var note = $("note"), box = $("count");
+    note.classList.toggle("strong", entered);
+    if (s.live) {
+      put($("when"), "共修進行中");
+      box.innerHTML = "已開始 <b>" + Math.max(1, Math.ceil((n - s.live.start) / MIN)) + "</b> 分鐘"; box.hidden = false;
+      $("enter").hidden = false; put(note, "進入後會從目前的進度開始，和大家同步。");
+    } else if (s.closed) {
+      put($("when"), C.closing || "共修圓滿"); box.hidden = true; $("enter").hidden = true;
+      put(note, s.next ? "下次共修：" + whenWords(s.next.start, n).trim() : "");
+    } else if (s.next) {
+      put($("when"), whenWords(s.next.start, n) + "開始");
+      box.innerHTML = countdown(s.next.start - n); box.hidden = false;
+      $("enter").hidden = entered;
+      put(note, entered ? "你已入座。時間到會自動播放，請讓這個頁面保持開啟。" : "提早進來也可以，時間到會自動播放。");
+      if (entered && s.next.start - n < MIN && video.preload !== "auto") video.preload = "auto";
+    } else {
+      put($("when"), "目前沒有排定的共修"); box.hidden = true; $("enter").hidden = true; put(note, "");
+    }
+  }
+
+  function begin() {
+    clockFromSite(); drawLamps(); tick();
+    (function loop() { setTimeout(function () { tick(); loop(); }, 1000 - (now() % 1000) + 5); })();
+  }
+  var url = String(C.databaseURL || "").trim();
+  if (!url) { begin(); return; }
+  var js = document.createElement("script");
+  js.src = "presence.js";
+  js.onload = function () {
+    try {
+      presence = window.startPresence({
+        databaseURL: url,
+        onCount: function (c) { people = c; drawLamps(); },
+        onOffset: function (o) { if (online || o) { offset = o; dbClock = true; } },
+        onOnline: function (b) { online = b; drawLamps(); }
+      });
+      if (entered) presence.join();
+    } catch (e) { console.warn("人數功能無法啟動，請檢查 databaseURL", e); }
+  };
+  document.body.appendChild(js);
+  begin();
+})();
+</script>
+</body>
+</html>
