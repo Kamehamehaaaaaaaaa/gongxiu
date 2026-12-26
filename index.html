@@ -256,12 +256,16 @@
   function put(el, text) { if (el.textContent !== text) el.textContent = text; }
 
   /* ---------- 影片 ---------- */
-  var entered = false, src = "", pending = false, lastSeek = 0, broken = 0, playing = null, settleUntil = 0, tuning = false, holding = false;
+  var entered = false, src = "", pending = false, lastSeek = 0, broken = 0, playing = null, settleUntil = 0, tuning = false, holding = false, waiting = 0, patience = 10000, waitFor = 0;
 
   function useVideo(name) {
     if (src === name) return;
-    src = name; broken = 0;
+    src = name; broken = 0; waiting = Date.now();
     video.src = encodeURI(name); video.load();
+  }
+  function reconnect() {                                // 換一個網址參數，避開卡住的連線和舊快取
+    broken = 0; waiting = Date.now(); playing = null; holding = false;
+    video.src = encodeURI(src) + "?r=" + waiting; video.load();
   }
   video.addEventListener("loadedmetadata", function () {
     if (isFinite(video.duration)) realLength[src] = video.duration * 1000;
@@ -311,10 +315,15 @@
   function follow(s, n) {                               // 每秒檢查一次：該播就播，落後就追上
     if (broken) {
       veil("影片讀取不到，正在重試。一直沒有出現時，請通知主辦人。");
-      if (Date.now() - broken > 8000) { broken = 0; video.load(); }
+      if (Date.now() - broken > 3000) reconnect();
       return;
     }
-    if (video.readyState < 1) { veil("影片準備中"); return; }
+    if (video.readyState < 1) {
+      veil("影片準備中");
+      if (waitFor !== s.start) { waitFor = s.start; waiting = Date.now(); }
+      if (Date.now() - waiting > patience) { patience = Math.min(60000, patience * 2); reconnect(); }   // 網路慢的人每次多等一些
+      return;
+    }
     if (!holding) align((now() - s.start) / 1000, s.start);
     if (holding) { veil("正在對齊大家的進度"); return; }
     if (video.paused && !pending) {
