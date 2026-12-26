@@ -25,6 +25,7 @@ window.CONFIG = {
   //   { date: "2027-01-01", time: "19:30", video: "newyear.mp4" },
   schedule: [
     { day: "每天", time: "22:00" },
+    { day: "每天", time: "00:00" },
   ],
 
   // 影片播完後顯示的文字
