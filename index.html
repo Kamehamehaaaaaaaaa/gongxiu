@@ -150,7 +150,9 @@
   var C = window.CONFIG, video = $("video");
   var MIN = 60000, DAY = 86400000, TW = 8 * 3600000;   // 台灣時間 UTC+8，沒有日光節約
   var CLOSING = 10 * MIN;                               // 結語顯示多久
-  var MAX_DRIFT = 3;                                    // 和大家相差超過幾秒就追上
+  var JUMP = 3;                                         // 相差超過幾秒就直接跳到正確位置
+  var LEAD = 2.5;                                       // 進場時預留幾秒載入
+  var SETTLE = 20000;                                   // 剛進場的這段時間內，小差距也用跳的，盡快對齊
   var WEEK = "日一二三四五六";
 
   function fail(msg) {
@@ -254,7 +256,7 @@
   function put(el, text) { if (el.textContent !== text) el.textContent = text; }
 
   /* ---------- 影片 ---------- */
-  var entered = false, src = "", pending = false, lastSeek = 0, broken = 0, playing = null;
+  var entered = false, src = "", pending = false, lastSeek = 0, broken = 0, playing = null, settleUntil = 0, tuning = false, holding = false;
 
   function useVideo(name) {
     if (src === name) return;
@@ -266,6 +268,7 @@
   });
   video.addEventListener("error", function () { broken = Date.now(); });
   video.addEventListener("playing", function () { broken = 0; });
+  video.preservesPitch = video.webkitPreservesPitch = true;   // 微調速度時音調不變
   video.addEventListener("contextmenu", function (e) { e.preventDefault(); });
 
   function veil(text, label, action, low) {
@@ -275,6 +278,36 @@
     $("veilBtn").hidden = !label; put($("veilBtn"), label || ""); $("veilBtn").onclick = action || null;
   }
 
+  function buffered(t) {
+    for (var i = 0; i < video.buffered.length; i++) if (t >= video.buffered.start(i) && t + 0.8 < video.buffered.end(i)) return true;
+    return false;
+  }
+  function align(want, session) {                       // 對齊標準時間：差很多用跳的，差一點用微調速度追上
+    var t = Date.now(), gap = want - video.currentTime, big = Math.abs(gap);
+    if (playing !== session) { playing = session; settleUntil = t + SETTLE; if (big > 0.3) jump(want); return; }
+    if (video.seeking || video.paused || video.readyState < 3) return;
+    if (big > JUMP && t - lastSeek > 8000) { settleUntil = t + SETTLE; jump(want); return; }
+    if (big > 0.5 && t < settleUntil && t - lastSeek > 2500 && buffered(want)) { jump(want); return; }
+    if (big > 0.12) tuning = true; else if (big < 0.04) tuning = false;
+    var rate = tuning ? 1 + Math.max(-0.05, Math.min(0.05, gap * 0.15)) : 1;
+    if (Math.abs(video.playbackRate - rate) > 0.002) video.playbackRate = rate;
+  }
+  function jump(want) {
+    lastSeek = Date.now(); tuning = false; video.playbackRate = 1;
+    if (buffered(want)) { video.currentTime = want + 0.1; return; }
+    // 還沒下載到的位置：先跳到稍後幾秒並暫停，等標準時間走到那裡再一起播，就不會落後
+    holding = true; video.pause();
+    video.currentTime = Math.min(want + LEAD, video.duration - 0.1);
+    release();
+  }
+  function release() {
+    if (!holding) return;
+    var s = look(now()).live;
+    if (!s || !entered) { holding = false; return; }
+    if ((now() - s.start) / 1000 >= video.currentTime - 0.05) { holding = false; tick(); return; }
+    setTimeout(release, 40);
+  }
+
   function follow(s, n) {                               // 每秒檢查一次：該播就播，落後就追上
     if (broken) {
       veil("影片讀取不到，正在重試。一直沒有出現時，請通知主辦人。");
@@ -282,11 +315,8 @@
       return;
     }
     if (video.readyState < 1) { veil("影片準備中"); return; }
-    var want = (n - s.start) / 1000, drift = Math.abs(video.currentTime - want);
-    if (playing !== s.start || (drift > MAX_DRIFT && Date.now() - lastSeek > 10000)) {
-      playing = s.start; lastSeek = Date.now();
-      if (drift > 0.5) video.currentTime = want;
-    }
+    if (!holding) align((now() - s.start) / 1000, s.start);
+    if (holding) { veil("正在對齊大家的進度"); return; }
     if (video.paused && !pending) {
       pending = true;
       video.play().then(function () { pending = false; }, function (e) {
@@ -367,7 +397,7 @@
       put($("progress"), mmss((n - s.live.start) / 1000) + " / " + mmss(lengthOf(s.live) / 1000));
       return;
     }
-    playing = null;
+    playing = null; holding = false;
     if (!video.paused) video.pause();
     if (document.fullscreenElement) document.exitFullscreen();
 
