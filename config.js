@@ -32,5 +32,5 @@ window.CONFIG = {
   closing: "今天的共修圓滿了，感謝同在。",
 
   // 人數顯示：貼上 Firebase 資料庫的網址。留空 "" 就不顯示人數，其他功能照常
-  databaseURL: "",
+  databaseURL: "https://gongxiu-5e7f1-default-rtdb.asia-southeast1.firebasedatabase.app",
 };
