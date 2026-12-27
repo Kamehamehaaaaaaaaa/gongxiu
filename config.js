@@ -21,11 +21,11 @@ window.CONFIG = {
   //   每週固定：  { day: "日", time: "20:00" },      日 一 二 三 四 五 六
   //   每天固定：  { day: "每天", time: "06:00" },
   //   只有一次：  { date: "2027-01-01", time: "19:30" },
-  // 某一場要放不同影片，就在那一行加上 video，例如：
-  //   { date: "2027-01-01", time: "19:30", video: "newyear.mp4" },
+  // 某一場要放不同影片或顯示不同名稱，就在那一行加上 video、title、subtitle，例如：
+  //   { date: "2027-01-01", time: "19:30", video: "newyear.mp4", title: "新年共修", subtitle: "" },
   schedule: [
+    { day: "每天", time: "21:50", video: "dizang.mp4", minutes: 9, title: "地藏菩薩共修", subtitle: "滅定業真言" },
     { day: "每天", time: "22:00" },
-    { day: "每天", time: "00:00" },
   ],
 
   // 影片播完後顯示的文字

@@ -39,7 +39,7 @@
     display: flex; flex-direction: column; justify-content: flex-start; gap: .5em;
     max-height: 72vh; padding-right: clamp(14px, 2vw, 26px); border-right: 2px solid var(--copper);
   }
-  h1 { font-size: clamp(2.3rem, 9.5vw, 4.9rem); font-weight: 700; line-height: 1.15; letter-spacing: .1em; }
+  h1 { font-size: min(clamp(2.3rem, 9.5vw, 4.9rem), calc(62vh / var(--n, 5) / 1.12)); white-space: nowrap; font-weight: 700; line-height: 1.15; letter-spacing: .1em; }
   .name p { font-size: 1rem; line-height: 1.4; color: var(--mist); letter-spacing: .1em; }
   .info { grid-column: 1; grid-row: 1; min-width: 0; }
   .when { font-size: clamp(1.15rem, 3.4vw, 1.5rem); line-height: 1.5; text-wrap: balance; }
@@ -102,7 +102,6 @@
     .stage, .bar { max-width: calc(68vh * 16 / 9); }
     .bar input { display: none; }
     .gate { padding-block: 16px; }
-    h1 { font-size: 2.2rem; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -161,8 +160,13 @@
   }
   if (!C) { fail("設定檔讀取失敗"); return; }
 
-  document.title = $("title").textContent = C.title || "線上共修";
-  $("subtitle").textContent = C.subtitle || "";
+  function showName(s) {                                // 每一場可以有自己的名稱
+    var name = (s && s.title) || C.title || "線上共修";
+    put($("title"), name); $("title").style.setProperty("--n", name.length);
+    put($("subtitle"), s && s.subtitle !== undefined ? s.subtitle : C.subtitle || "");
+    if (document.title !== name) document.title = name;
+  }
+  showName();
 
   /* ---------- 時間：以伺服器時間校正，手機時鐘不準也沒關係 ---------- */
   var offset = 0, dbClock = false;
@@ -184,7 +188,7 @@
   function parse(list) {
     return (list || []).map(function (e) {
       var t = /^(\d{1,2}):(\d{2})$/.exec(String(e.time || "").trim());
-      var r = { video: e.video || C.video, guess: (e.minutes || C.minutes || 30) * MIN };
+      var r = { video: e.video || C.video, guess: (e.minutes || C.minutes || 30) * MIN, title: e.title, subtitle: e.subtitle };
       if (!t || +t[1] > 23 || +t[2] > 59) throw new Error("時間格式不對：" + e.time);
       r.tod = (+t[1] * 60 + +t[2]) * MIN;
       if (e.date) {
@@ -204,16 +208,18 @@
   var test = new URLSearchParams(location.search).get("test"), testStart = null;
   if (test !== null) {
     $("testing").hidden = false;
+    var pick = C.schedule[new URLSearchParams(location.search).get("no") - 1] || {};   // &no=1 表示測試時間表的第 1 行
+    var trial = { day: "每天", time: test, video: pick.video, minutes: pick.minutes, title: pick.title, subtitle: pick.subtitle };
     if (/^\d{1,2}:\d{2}$/.test(test)) {
-      try { rules = parse([{ day: "每天", time: test }]); } catch (e) { fail(e.message); return; }
+      try { rules = parse([trial]); } catch (e) { fail(e.message); return; }
     } else testStart = Date.now() + 20000;
   }
 
   function around(n) {                                  // 前一天到下週的所有場次
-    if (testStart) return [{ start: testStart + offset, video: C.video, guess: (C.minutes || 30) * MIN }];
+    if (testStart) return [{ start: testStart + offset, video: trial.video || C.video, guess: (trial.minutes || C.minutes || 30) * MIN, title: trial.title, subtitle: trial.subtitle }];
     var today = Math.floor((n + TW) / DAY) * DAY, out = [];
     rules.forEach(function (r) {
-      var add = function (d) { out.push({ start: d + r.tod - TW, video: r.video, guess: r.guess }); };
+      var add = function (d) { out.push({ start: d + r.tod - TW, video: r.video, guess: r.guess, title: r.title, subtitle: r.subtitle }); };
       if (r.once !== undefined) return add(r.once);
       for (var i = -1; i <= 7; i++) {
         var d = today + i * DAY;
@@ -230,6 +236,7 @@
       else if (n >= end && n < end + CLOSING) res.closed = s;
       else if (n < s.start && !res.next) res.next = s;
     });
+    if (res.next && res.next.start - n < 20 * MIN) res.closed = null;   // 下一場快開始了，直接倒數，不顯示結語
     return res;
   }
 
@@ -398,6 +405,7 @@
   function tick() {
     var n = now(), s = look(n), show = s.live || s.closed || s.next;
     if (show) useVideo(show.video);
+    showName(show);
     var watching = !!(s.live && entered);
     $("live").hidden = !watching; $("gate").hidden = watching;
 
