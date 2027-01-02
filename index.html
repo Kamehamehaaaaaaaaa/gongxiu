@@ -98,6 +98,12 @@
     .count { font-size: 1rem; }
     .enter { padding-inline: 1.1em; }
   }
+  /* 窄手機：讓「倒數 21 時 44 分」維持在同一行 */
+  @media (max-width: 420px) {
+    .gate { gap: 18px; padding-inline: 18px; }
+    .count { font-size: .95rem; gap: 0 .25em; }
+    .count b { font-size: 7.6vw; }
+  }
   @media (max-height: 480px) and (orientation: landscape) {
     .stage, .bar { max-width: calc(68vh * 16 / 9); }
     .bar input { display: none; }
@@ -244,12 +250,11 @@
   function clockWords(ts) {
     var d = new Date(ts + TW), h = d.getUTCHours(), m = d.getUTCMinutes();
     var part = h < 5 ? "凌晨" : h < 11 ? "早上" : h < 13 ? "中午" : h < 18 ? "下午" : "晚上";
-    var h12 = h === 0 ? 0 : h > 12 ? h - 12 : h;
-    return part + " " + h12 + ":" + (m < 10 ? "0" : "") + m;
+    return part + " " + two(h) + ":" + two(m);
   }
-  function whenWords(ts, n) {
+  function whenWords(ts, n, noDay) {
     var d = new Date(ts + TW), gap = Math.floor((ts + TW) / DAY) - Math.floor((n + TW) / DAY);
-    var day = gap === 0 ? "今天" : gap === 1 ? "明天" : (d.getUTCMonth() + 1) + " 月 " + d.getUTCDate() + " 日（週" + WEEK[d.getUTCDay()] + "）";
+    var day = noDay && ts - n < DAY ? "" : gap === 0 ? "今天" : gap === 1 ? "明天" : (d.getUTCMonth() + 1) + " 月 " + d.getUTCDate() + " 日（週" + WEEK[d.getUTCDay()] + "）";
     var abroad = new Date().getTimezoneOffset() !== -480;
     return day + clockWords(ts) + (abroad ? " 台灣時間" : " ");
   }
@@ -428,8 +433,8 @@
       put($("when"), C.closing || "共修圓滿"); box.hidden = true; $("enter").hidden = true;
       put(note, s.next ? "下次共修：" + whenWords(s.next.start, n).trim() : "");
     } else if (s.next) {
-      put($("when"), whenWords(s.next.start, n) + "開始");
-      box.innerHTML = countdown(s.next.start - n); box.hidden = false;
+      put($("when"), whenWords(s.next.start, n, true) + "開始");
+      box.innerHTML = "<span>倒數</span>" + countdown(s.next.start - n); box.hidden = false;
       $("enter").hidden = entered;
       put(note, entered ? "你已入座。時間到會自動播放，請讓這個頁面保持開啟。" : "提早進來也可以，時間到會自動播放。");
       if (entered && s.next.start - n < MIN && video.preload !== "auto") video.preload = "auto";
