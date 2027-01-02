@@ -26,6 +26,7 @@ window.CONFIG = {
   schedule: [
     { day: "每天", time: "21:50", video: "dizang.mp4", minutes: 9, title: "地藏菩薩共修", subtitle: "滅定業真言" },
     { day: "每天", time: "22:00" },
+    { day: "每天", time: "22:10", video: "guanyin.mp4", minutes: 17, title: "觀音不動明王", subtitle: "合修簡軌" },
   ],
 
   // 影片播完後顯示的文字
